@@ -75,9 +75,11 @@ export default function ResourcesPage() {
   }, [user, page, debouncedSearch, typeFilter, minCapacity]);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const t = setTimeout(() => {
       void fetchResources();
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, [user, fetchResources]);
 
   if (authLoading || !user) {

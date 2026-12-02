@@ -53,9 +53,19 @@ export default function ResourceDetailPage() {
   const [tickets, setTickets] = useState<TicketDTO[]>([]);
   const [selectedDate, setSelectedDate] = useState(getDefaultLocalDate);
   const [bookedSlots, setBookedSlots] = useState<AvailabilitySlot[]>([]);
+  const [nowMs, setNowMs] = useState(0);
 
-  const [startIso, setStartIso] = useState("");
-  const [endIso, setEndIso] = useState("");
+  const daySlots = useMemo(
+    () => buildHalfHourSlotsForLocalDate(selectedDate),
+    [selectedDate]
+  );
+
+  const [startIso, setStartIso] = useState(() => daySlots[0] ?? "");
+  const [endIso, setEndIso] = useState(() =>
+    daySlots[0]
+      ? new Date(new Date(daySlots[0]).getTime() + 30 * 60_000).toISOString()
+      : ""
+  );
   const [purpose, setPurpose] = useState("");
   const [ticketId, setTicketId] = useState("");
 
@@ -66,24 +76,6 @@ export default function ResourceDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
-
-  const daySlots = useMemo(
-    () => buildHalfHourSlotsForLocalDate(selectedDate),
-    [selectedDate]
-  );
-
-  useEffect(() => {
-    if (daySlots.length >= 2) {
-      const futureIndex = daySlots.findIndex(
-        (s) => new Date(s).getTime() > Date.now()
-      );
-      const idx = futureIndex >= 0 && futureIndex < daySlots.length - 1 ? futureIndex : 0;
-      setStartIso(daySlots[idx]);
-      setEndIso(
-        new Date(new Date(daySlots[idx]).getTime() + 30 * 60_000).toISOString()
-      );
-    }
-  }, [daySlots]);
 
   const fetchAvailability = useCallback(async () => {
     if (!user || !resourceId || daySlots.length === 0) return;
@@ -99,6 +91,7 @@ export default function ResourceDetailPage() {
         )}&to=${encodeURIComponent(to)}`
       );
       setBookedSlots(res.bookings);
+      setNowMs(Date.now());
     } catch {
       // Handled gracefully
     } finally {
@@ -132,9 +125,11 @@ export default function ResourceDetailPage() {
   }, [user, resourceId]);
 
   useEffect(() => {
-    if (user && resource) {
+    if (!user || !resource) return;
+    const t = setTimeout(() => {
       void fetchAvailability();
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, [user, resource, fetchAvailability]);
 
   const endTimeOptions = useMemo(() => {
@@ -279,7 +274,19 @@ export default function ResourceDetailPage() {
             <input
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => {
+                const nextDate = e.target.value;
+                setSelectedDate(nextDate);
+                const nextSlots = buildHalfHourSlotsForLocalDate(nextDate);
+                if (nextSlots.length > 0) {
+                  setStartIso(nextSlots[0]);
+                  setEndIso(
+                    new Date(
+                      new Date(nextSlots[0]).getTime() + 30 * 60_000
+                    ).toISOString()
+                  );
+                }
+              }}
               className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
             />
           </div>
@@ -293,7 +300,8 @@ export default function ResourceDetailPage() {
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
               {daySlots.map((slotIso) => {
                 const blockedStatus = getSlotStatus(slotIso);
-                const isPast = new Date(slotIso).getTime() <= Date.now();
+                const isPast =
+                  nowMs > 0 && new Date(slotIso).getTime() <= nowMs;
                 const isSelected = startIso === slotIso;
                 const disabled = Boolean(blockedStatus) || isPast;
 

@@ -148,10 +148,12 @@ export default function TriageQueuePage() {
   }, [user, page, statusFilter, categoryFilter, priorityFilter, debouncedQ]);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const t = setTimeout(() => {
       void fetchStats();
       void fetchTickets();
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, [user, fetchStats, fetchTickets]);
 
   async function openTicketDetail(ticket: TicketDTO) {

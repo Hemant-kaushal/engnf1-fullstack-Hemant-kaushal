@@ -50,6 +50,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(0);
 
   // Create Resource Form
   const [newName, setNewName] = useState("");
@@ -81,6 +82,7 @@ export default function AdminPage() {
       setStats(statsRes);
       setResources(resList.data);
       setBookings(bookingsRes.data);
+      setNowMs(Date.now());
     } catch (err) {
       setError(
         err instanceof ApiClientError
@@ -93,9 +95,11 @@ export default function AdminPage() {
   }, [user, bookingStatusFilter, bookingResourceFilter]);
 
   useEffect(() => {
-    if (user && user.role === "ADMIN") {
+    if (!user || user.role !== "ADMIN") return;
+    const t = setTimeout(() => {
       void loadAll();
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, [user, loadAll]);
 
   async function handleCreateResource(e: React.FormEvent) {
@@ -326,7 +330,7 @@ export default function AdminPage() {
                     {bookings.map((b) => {
                       const isPending = b.status === "PENDING";
                       const isFuture =
-                        new Date(b.startTime).getTime() > Date.now();
+                        nowMs > 0 && new Date(b.startTime).getTime() > nowMs;
                       return (
                         <tr key={b.id}>
                           <td className="px-3 py-2.5">

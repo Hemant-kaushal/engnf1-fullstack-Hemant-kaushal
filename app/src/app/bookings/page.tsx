@@ -32,6 +32,7 @@ export default function MyBookingsPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(0);
 
   const [cancelTarget, setCancelTarget] = useState<BookingDTO | null>(null);
   const [cancelPending, setCancelPending] = useState(false);
@@ -51,6 +52,7 @@ export default function MyBookingsPage() {
       setBookings(res.data);
       setTotal(res.total);
       setTotalPages(res.totalPages);
+      setNowMs(Date.now());
     } catch (err) {
       setError(
         err instanceof ApiClientError
@@ -63,9 +65,11 @@ export default function MyBookingsPage() {
   }, [user, page, statusFilter]);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    const t = setTimeout(() => {
       void fetchBookings();
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, [user, fetchBookings]);
 
   async function confirmCancel() {
@@ -167,7 +171,8 @@ export default function MyBookingsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {bookings.map((b) => {
-                  const isFuture = new Date(b.startTime).getTime() > Date.now();
+                  const isFuture =
+                    nowMs > 0 && new Date(b.startTime).getTime() > nowMs;
                   const canCancel =
                     isFuture &&
                     (b.status === "PENDING" || b.status === "APPROVED");
