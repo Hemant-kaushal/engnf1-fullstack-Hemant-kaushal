@@ -77,23 +77,24 @@ export async function GET(req: NextRequest) {
     const whereClause =
       conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-    const countRes = await query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM tickets ${whereClause}`,
-      params
-    );
-    const total = Number(countRes.rows[0].count);
-
     const listParams = [...params, limit, offset];
-    const dataRes = await query(
-      `SELECT id, external_id, subject, body, auto_category, category,
-              is_human_override, priority, status, assignee_id, is_reviewed,
-              created_at, updated_at
-       FROM tickets
-       ${whereClause}
-       ORDER BY created_at DESC, id DESC
-       LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
-      listParams
-    );
+    const [countRes, dataRes] = await Promise.all([
+      query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM tickets ${whereClause}`,
+        params
+      ),
+      query(
+        `SELECT id, external_id, subject, body, auto_category, category,
+                is_human_override, priority, status, assignee_id, is_reviewed,
+                created_at, updated_at
+         FROM tickets
+         ${whereClause}
+         ORDER BY created_at DESC, id DESC
+         LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
+        listParams
+      ),
+    ]);
+    const total = Number(countRes.rows[0].count);
 
     return paginatedResponse(
       dataRes.rows.map(mapTicketRow),

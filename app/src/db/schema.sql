@@ -1,5 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -32,6 +33,8 @@ CREATE INDEX IF NOT EXISTS idx_tickets_filter_created
     ON tickets (status, category, priority, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_tickets_created_desc
     ON tickets (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_tickets_subject_body_trgm
+    ON tickets USING gin (subject gin_trgm_ops, body gin_trgm_ops);
 
 CREATE TABLE IF NOT EXISTS ticket_events (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

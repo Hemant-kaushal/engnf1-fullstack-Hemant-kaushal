@@ -10,15 +10,22 @@ function createPool(): Pool {
     throw new Error("DATABASE_URL environment variable is not configured.");
   }
 
-  return new Pool({
+  const p = new Pool({
     connectionString,
     max: 15,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 20_000,
+    connectionTimeoutMillis: 25_000,
+    keepAlive: true,
     ssl: connectionString.includes("localhost")
       ? false
       : { rejectUnauthorized: false },
   });
+
+  p.on("error", (err) => {
+    console.error("PostgreSQL pool idle client error:", err.message);
+  });
+
+  return p;
 }
 
 export const pool: Pool = globalThis.__triagesyncPool ?? createPool();
