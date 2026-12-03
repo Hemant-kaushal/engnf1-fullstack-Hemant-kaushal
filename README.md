@@ -11,8 +11,8 @@ Core capabilities:
 ---
 
 ## 2. Live Links
-- **Live Web App (HTTPS):** _Deploy `app/` on Vercel and paste URL here before submission (e.g., `https://triagesync-hemant.vercel.app`)_
-- **API Base URL:** `<LIVE_URL>/api`
+- **Live Web App (HTTPS):** `https://engnf1-fullstack-hemant-kaushal.vercel.app`
+- **API Base URL:** `https://engnf1-fullstack-hemant-kaushal.vercel.app/api`
 - **Public GitHub Repository:** `https://github.com/Hemant-kaushal/engnf1-fullstack-Hemant-kaushal`
 
 ---
